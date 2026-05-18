@@ -15,6 +15,7 @@ export default function DashboardPage() {
   const [sending, setSending] = useState(false)
   const [view, setView] = useState('lista')
   const [currentMonth, setCurrentMonth] = useState(new Date())
+  const [searchTerm, setSearchTerm] = useState('')
 
   useEffect(() => { checkSession() }, [])
 
@@ -40,6 +41,33 @@ export default function DashboardPage() {
     setAppointments(all.filter(a => a.status !== 'pending'))
     setPending(all.filter(a => a.status === 'pending'))
     setLoading(false)
+  }
+
+  function exportToCSV() {
+    const headers = ['ID', 'Cliente', 'Email', 'Fecha', 'Hora', 'Dirección', 'Notas', 'Estado', 'Notas Admin']
+    const allApts = [...pending, ...appointments]
+    
+    const rows = allApts.map(apt => [
+      apt.id,
+      `"${apt.profiles?.name || ''}"`,
+      `"${apt.profiles?.email || ''}"`,
+      apt.date,
+      apt.time?.slice(0, 5),
+      `"${apt.address || ''}"`,
+      `"${apt.notes || ''}"`,
+      apt.status,
+      `"${apt.admin_notes || ''}"`
+    ])
+
+    const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n')
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.setAttribute('download', `citas_${new Date().toISOString().split('T')[0]}.csv`)
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
   }
 
   async function handleConfirm() {
@@ -201,8 +229,8 @@ export default function DashboardPage() {
           </div>
         )}
 
-        {/* Tabs vista */}
-        <div className="flex justify-between items-center mb-4">
+        {/* Tabs y controles */}
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
           <div className="flex bg-white rounded-xl shadow-sm p-1 gap-1 border border-gray-100">
             <button
               onClick={() => setView('lista')}
@@ -221,7 +249,24 @@ export default function DashboardPage() {
               📅 Calendario
             </button>
           </div>
-          <div className="flex gap-2">
+          
+          <div className="flex flex-wrap gap-2 items-center w-full sm:w-auto">
+            {view === 'lista' && (
+              <input
+                type="text"
+                placeholder="Buscar cliente..."
+                value={searchTerm}
+                onChange={e => setSearchTerm(e.target.value)}
+                className="flex-1 sm:w-48 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-400"
+              />
+            )}
+            <button
+              onClick={exportToCSV}
+              className="border border-green-200 text-green-600 text-sm font-semibold px-3 py-2 rounded-xl transition hover:bg-green-50"
+              title="Descargar datos"
+            >
+              ⬇️ CSV
+            </button>
             <button
               onClick={() => router.push('/clientes')}
               className="border border-purple-200 text-purple-600 text-sm font-semibold px-3 py-2 rounded-xl transition hover:bg-purple-50"
@@ -249,7 +294,12 @@ export default function DashboardPage() {
               </div>
             ) : (
               <div className="space-y-3">
-                {upcoming.map(apt => (
+                {upcoming
+                  .filter(apt => 
+                    apt.profiles?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    apt.notes?.toLowerCase().includes(searchTerm.toLowerCase())
+                  )
+                  .map(apt => (
                   <div key={apt.id} className="bg-white rounded-2xl shadow-sm p-4 border border-gray-100">
                     <div className="flex justify-between items-start">
                       <div className="flex-1">

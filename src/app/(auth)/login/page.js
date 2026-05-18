@@ -116,6 +116,15 @@ if (error) {
             {loading ? 'Iniciando sesión...' : 'Iniciar sesión'}
           </button>
 
+          <div className="text-center mt-2">
+            <button
+              onClick={() => router.push('/recuperar')}
+              className="text-sm text-purple-600 hover:underline"
+            >
+              ¿Olvidaste tu contraseña?
+            </button>
+          </div>
+
           <button
             onClick={() => router.push('/registro')}
             className="w-full border border-purple-600 text-purple-600 font-semibold py-3 rounded-lg transition hover:bg-purple-50 text-sm"

@@ -194,13 +194,21 @@ export default function ClientesPage() {
                 ) : clients.map(client => (
                   <div key={client.id} className="bg-white rounded-xl shadow-sm p-4 flex justify-between items-center">
                     <div>
-                      <p className="font-semibold text-gray-800">{client.name}</p>
+                      <div className="flex items-center gap-2 mb-1">
+                        <p className="font-semibold text-gray-800">{client.name}</p>
+                        <span className="bg-green-100 text-green-700 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">Activo</span>
+                      </div>
                       {client.email && <p className="text-sm text-gray-500">📧 {client.email}</p>}
-                      {client.phone && <p className="text-sm text-gray-500">📞 {client.phone}</p>}
+                      {client.phone && <p className="text-sm text-gray-500">📱 {client.phone}</p>}
+                      {client.created_at && (
+                        <p className="text-xs text-gray-400 mt-1">
+                          📅 Registrado: {new Date(client.created_at).toLocaleDateString('es-MX')}
+                        </p>
+                      )}
                     </div>
                     <button
                       onClick={() => handleDeleteClient(client.id)}
-                      className="text-red-500 hover:text-red-700 text-sm font-medium"
+                      className="text-red-500 hover:text-red-700 text-sm font-medium px-3 py-1.5 rounded-lg hover:bg-red-50 transition"
                     >
                       Eliminar
                     </button>

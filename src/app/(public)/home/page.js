@@ -59,19 +59,37 @@ async function fetchAvailability() {
   }
 
 async function handleRequest() {
-    if (!requestForm.date || !requestForm.time) return
+    if (!requestForm.date || !requestForm.time) {
+      alert('Por favor selecciona fecha y hora')
+      return
+    }
 
-    // Verificar si el día ya está ocupado
-    const ocupado = availability.some(a => 
-      a.date === requestForm.date
-    )
+    const today = new Date().toISOString().split('T')[0]
+    if (requestForm.date < today) {
+      alert('No puedes agendar citas en fechas pasadas.')
+      return
+    }
+
+    // Verificar disponibilidad antes de enviar (máximo 1 cita por día)
+    const ocupado = availability.some(a => a.date === requestForm.date)
 
     if (ocupado) {
-      alert('Lo sentimos, ese día no está disponible. Por favor elige otra fecha.')
+      alert('Lo sentimos, ya hay una cita agendada para este día. Por favor elige otra fecha.')
       return
     }
 
     const { data: { session } } = await supabase.auth.getSession()
+
+    // Verificar también en el servidor
+    const checkRes = await fetch(`/api/availability?month=${requestForm.date.slice(0, 7)}&t=${Date.now()}`)
+    const checkData = await checkRes.json()
+    const ocupadoServidor = checkData.ocupados?.some(a => a.date === requestForm.date)
+
+    if (ocupadoServidor) {
+      alert('Lo sentimos, ese horario acaba de ser reservado. Por favor elige otro.')
+      await fetchAvailability()
+      return
+    }
 
     const { error } = await supabase
       .from('appointments')
@@ -86,7 +104,10 @@ async function handleRequest() {
     if (!error) {
       setRequestSent(true)
       setRequestForm({ date: '', time: '', notes: '' })
+      await fetchAvailability()
       checkSession()
+    } else {
+      alert('Error al enviar solicitud: ' + error.message)
     }
   }
   async function logout() {
@@ -310,6 +331,7 @@ function isDayOccupied(day) {
                     <label className="block text-sm font-medium text-gray-700 mb-1">Fecha</label>
                     <input
                       type="date"
+                      min={new Date().toISOString().split('T')[0]}
                       value={requestForm.date}
                       onChange={e => setRequestForm({...requestForm, date: e.target.value})}
                       className="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"

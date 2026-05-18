@@ -1,9 +1,10 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, use } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 
 export default function EditarCitaPage({ params }) {
+  const resolvedParams = use(params)
   const router = useRouter()
   const supabase = createClient()
   const [loading, setLoading] = useState(true)
@@ -53,7 +54,7 @@ export default function EditarCitaPage({ params }) {
     const { data } = await supabase
       .from('appointments')
       .select('*')
-      .eq('id', params.id)
+      .eq('id', resolvedParams.id)
       .single()
 
     if (data) {
@@ -77,7 +78,7 @@ async function handleSave() {
     const { data: currentApt } = await supabase
       .from('appointments')
       .select('status, profiles(name, email)')
-      .eq('id', params.id)
+      .eq('id', resolvedParams.id)
       .single()
 
     const { error } = await supabase
@@ -91,7 +92,7 @@ async function handleSave() {
         admin_notes: form.admin_notes,
         status: form.status
       })
-      .eq('id', params.id)
+      .eq('id', resolvedParams.id)
 
     if (!error) {
       // Si cambió a confirmada y tiene email, mandar correo
